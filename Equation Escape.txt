@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equation Escape</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .game-container {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            width: 95%;
+            text-align: center;
+        }
+        .title {
+            font-size: 2.25rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #1f2937;
+        }
+        .subtitle {
+            font-size: 1rem;
+            color: #6b7280;
+            margin-bottom: 2rem;
+        }
+        .question {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            color: #374151;
+            line-height: 1.6;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-size: 1rem;
+            transition: border-color 0.2s ease-in-out;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        .submit-button, .helper-button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1.125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
+            box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        .submit-button:hover, .helper-button:hover {
+            background-color: #2563eb;
+        }
+        .submit-button:active, .helper-button:active {
+            transform: scale(0.98);
+        }
+        .message {
+            margin-top: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .correct {
+            color: #10b981;
+        }
+        .incorrect {
+            color: #ef4444;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        .option-button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #f3f4f6;
+            border: 2px solid #d1d5db;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+            text-align: left;
+        }
+        .option-button:hover {
+            background-color: #e5e7eb;
+            border-color: #9ca3af;
+        }
+        .option-button.selected {
+            background-color: #d1e7ff;
+            border-color: #3b82f6;
+        }
+        .option-button.correct-answer {
+            background-color: #dcfce7;
+            border-color: #10b981;
+        }
+        .option-button.incorrect-answer {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .grid-cell {
+            aspect-ratio: 1 / 1;
+            background-color: #d1d5db;
+            border-radius: 0.75rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s ease-in-out;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+        .grid-cell.solved {
+            background-color: #10b981;
+            cursor: default;
+        }
+        .question-area {
+            min-height: 200px;
+        }
+        .hint-area {
+            margin-top: 1.5rem;
+            background-color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            text-align: left;
+            font-style: italic;
+            color: #475569;
+        }
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1 class="title">Equation Escape</h1>
+    <p class="subtitle">Click a square to solve a problem and unlock the secret message.</p>
+
+    <div class="grid-container" id="puzzle-grid">
+        <!-- Grid cells will be populated by JavaScript -->
+    </div>
+
+    <div class="question-area" id="question-area">
+        <h2 id="question-title" class="text-xl font-bold mb-2 hidden"></h2>
+        <div id="question-content" class="question"></div>
+        <div id="input-area">
+            <input type="text" id="answer-input" class="input-field hidden" placeholder="Enter your answer...">
+            <button id="submit-button" class="submit-button hidden">Submit Answer</button>
+        </div>
+        <div id="options-area" class="options-container hidden"></div>
+        <div id="message" class="message"></div>
+        <div id="helper-buttons" class="button-group hidden">
+            <button id="hint-button" class="helper-button">Get a Hint ✨</button>
+            <button id="tts-button" class="helper-button">Read Aloud 🔊</button>
+        </div>
+        <div id="hint-text" class="hint-area hidden"></div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            cellIndex: 0,
+            prompt: `1. Newton's second law of motion states that the force applied to an object is the product of its mass and its acceleration, F = m * a. Write an equation for the object's acceleration, given the force and the mass.`,
+            answer: "a=F/m",
+            solved: false
+        },
+        {
+            cellIndex: 1,
+            prompt: `2. Solve for w in terms of a, k, and t.
+            k = a + 3w - t`,
+            answer: "w=(k-a+t)/3",
+            solved: false
+        },
+        {
+            cellIndex: 2,
+            prompt: `3. A cylinder has a volume of 96 in^3 and a radius of 4 inches. What is the height of the cylinder? (Hint: The volume of a cylinder is given by V = pi * r^2 * h.)`,
+            answer: "h=96/(16*pi)",
+            solved: false
+        },
+        {
+            cellIndex: 3,
+            prompt: `4. The volume of a cone is given by V = (1/3) * pi * r^2 * h. Which of the following gives the radius of the cone in terms of its height and volume?`,
+            type: 'multiple-choice',
+            options: [
+                `A) r = sqrt(V - (1/3) * pi * h)`,
+                `B) r = sqrt(V) / (3 * r * h)`,
+                `C) r = sqrt(3 * V * pi / h)`,
+                `D) r = sqrt(3 * V / (pi * h))`
+            ],
+            answer: `D) r = sqrt(3 * V / (pi * h))`,
+            solved: false
+        },
+        {
+            cellIndex: 4,
+            prompt: `5. Which has a greater volume: a sphere with a radius of 4 inches or a cylinder with a radius of 4 inches and a height of 4 inches? Explain. (Hint: The volume of a cylinder is given by V = pi * r^2 * h and the volume of a sphere is given by V = (4/3) * pi * r^3.)`,
+            answer: "The cylinder has a greater volume",
+            solved: false
+        },
+        {
+            cellIndex: 5,
+            prompt: `6. A cantaloupe can be roughly modeled as a sphere. Using this approach, the cantaloupe at Meijer has a volume of 288 in^3 and the cantaloupe at Aldi has a surface area of 256 in^2. Which store's cantaloupe has a bigger radius? (Hint: The volume of a sphere is given by V = (4/3) * pi * r^3 and the surface area of a sphere is given by SA = 4 * pi * r^2).`,
+            answer: "Meijer",
+            solved: false
+        },
+        {
+            cellIndex: 6,
+            prompt: `7. The directions on a box of brownie mix call for a 9 in x 13 in pan for brownies that are 1 1/2 inches high. Unfortunately, you only have a 9-in round baking pan or a 13-in round baking pan. Which of your two circular pans should you choose for best results? Explain.`,
+            answer: "13-in round pan",
+            solved: false
+        },
+        {
+            cellIndex: 7,
+            prompt: `8. The volume of a cylinder is given by V = pi * r^2 * h. If the radius is doubled and the height is halved, how does the volume change?`,
+            type: 'multiple-choice',
+            options: [
+                `A) The volume is halved.`,
+                `B) The volume is unchanged.`,
+                `C) The volume is doubled.`,
+                `D) The volume is quadrupled (multiplied by a factor of 4).`
+            ],
+            answer: `C) The volume is doubled.`,
+            solved: false
+        },
+        {
+            cellIndex: 8,
+            prompt: `9. Coulomb's Law states that the force between two stationary particles is determined by the magnitude of each charge and the distance between their centers. This equation can be written in the form F = k * Q1 * Q2 / r^2, where F is the magnitude of the electrostatic force, Q1 and Q2 are the charges of the two particles, k is an electrostatic constant and is the distance between the two centers of the particles. Write an equation for r in terms of F, k, Q1 and Q2.`,
+            answer: "r=sqrt(k*Q1*Q2/F)",
+            solved: false
+        }
+    ];
+
+    const puzzleGrid = document.getElementById('puzzle-grid');
+    const questionArea = document.getElementById('question-area');
+    const questionTitleEl = document.getElementById('question-title');
+    const questionContentEl = document.getElementById('question-content');
+    const inputAreaEl = document.getElementById('input-area');
+    const answerInputEl = document.getElementById('answer-input');
+    const submitButtonEl = document.getElementById('submit-button');
+    const optionsAreaEl = document.getElementById('options-area');
+    const messageEl = document.getElementById('message');
+    const hintButtonEl = document.getElementById('hint-button');
+    const ttsButtonEl = document.getElementById('tts-button');
+    const hintTextEl = document.getElementById('hint-text');
+    const helperButtonsEl = document.getElementById('helper-buttons');
+
+    let currentQuestionIndex = null;
+    let selectedOption = null;
+
+    // Helper functions for TTS
+    function pcmToWav(pcmData, sampleRate) {
+        const pcm16 = new Int16Array(pcmData);
+        const wavBuffer = new ArrayBuffer(44 + pcm16.length * 2);
+        const view = new DataView(wavBuffer);
+        
+        // WAV header
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, 36 + pcm16.length * 2, true);
+        writeString(view, 8, 'WAVE');
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true); // mono
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true); // block align
+        view.setUint16(34, 16, true); // bits per sample
+        writeString(view, 36, 'data');
+        view.setUint32(40, pcm16.length * 2, true);
+
+        // Write PCM data
+        for (let i = 0; i < pcm16.length; i++) {
+            view.setInt16(44 + i * 2, pcm16[i], true);
+        }
+
+        return new Blob([view], { type: 'audio/wav' });
+    }
+
+    function writeString(view, offset, string) {
+        for (let i = 0; i < string.length; i++) {
+            view.setUint8(offset + i, string.charCodeAt(i));
+        }
+    }
+
+    function base64ToArrayBuffer(base64) {
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+
+    function renderGrid() {
+        puzzleGrid.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+            const cell = document.createElement('div');
+            cell.classList.add('grid-cell');
+            if (questions[i].solved) {
+                cell.classList.add('solved');
+                cell.textContent = i + 1; // Show solved number
+            } else {
+                cell.textContent = '?';
+                cell.addEventListener('click', () => selectQuestion(i));
+            }
+            puzzleGrid.appendChild(cell);
+        }
+    }
+
+    function selectQuestion(index) {
+        if (questions[index].solved) return;
+
+        currentQuestionIndex = index;
+        const question = questions[currentQuestionIndex];
+        
+        questionTitleEl.textContent = `Question ${index + 1}`;
+        questionTitleEl.classList.remove('hidden');
+        questionContentEl.innerHTML = question.prompt;
+        messageEl.textContent = '';
+        hintTextEl.classList.add('hidden');
+
+        helperButtonsEl.classList.remove('hidden');
+
+        if (question.type === 'multiple-choice') {
+            answerInputEl.classList.add('hidden');
+            inputAreaEl.classList.remove('flex');
+            submitButtonEl.classList.remove('hidden');
+            optionsAreaEl.classList.remove('hidden');
+            optionsAreaEl.innerHTML = '';
+            question.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-button');
+                button.addEventListener('click', () => {
+                    selectedOption = option;
+                    document.querySelectorAll('.option-button').forEach(btn => btn.classList.remove('selected'));
+                    button.classList.add('selected');
+                });
+                optionsAreaEl.appendChild(button);
+            });
+            submitButtonEl.removeEventListener('click', handleSubmitText);
+            submitButtonEl.addEventListener('click', handleSubmitMultipleChoice);
+        } else {
+            answerInputEl.classList.remove('hidden');
+            submitButtonEl.classList.remove('hidden');
+            optionsAreaEl.classList.add('hidden');
+            answerInputEl.value = '';
+            answerInputEl.focus();
+            submitButtonEl.removeEventListener('click', handleSubmitMultipleChoice);
+            submitButtonEl.addEventListener('click', handleSubmitText);
+        }
+    }
+
+    function checkAnswer(userAnswer) {
+        const question = questions[currentQuestionIndex];
+        const correctAnswer = question.answer;
+
+        // Clean and normalize answers for comparison
+        const normalizedUserAnswer = userAnswer.toLowerCase().trim().replace(/\s/g, '').replace(/\*/g, '').replace(/\\cdot/g, '').replace(/\\pi/g, 'pi');
+        const normalizedCorrectAnswer = correctAnswer.toLowerCase().trim().replace(/\s/g, '').replace(/\*/g, '').replace(/\\cdot/g, '').replace(/\\pi/g, 'pi');
+
+        if (normalizedUserAnswer === normalizedCorrectAnswer) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    function handleSubmitText() {
+        const userAnswer = answerInputEl.value;
+        if (checkAnswer(userAnswer)) {
+            messageEl.textContent = 'Correct! Unlocking puzzle piece...';
+            messageEl.classList.remove('incorrect');
+            messageEl.classList.add('correct');
+            questions[currentQuestionIndex].solved = true;
+            setTimeout(() => {
+                renderGrid();
+                resetQuestionArea();
+                checkWin();
+            }, 1500);
+        } else {
+            messageEl.textContent = 'Incorrect, try again.';
+            messageEl.classList.remove('correct');
+            messageEl.classList.add('incorrect');
+        }
+    }
+
+    function handleSubmitMultipleChoice() {
+        if (!selectedOption) {
+            messageEl.textContent = 'Please select an option.';
+            messageEl.classList.remove('correct');
+            messageEl.classList.add('incorrect');
+            return;
+        }
+
+        if (checkAnswer(selectedOption)) {
+            messageEl.textContent = 'Correct! Unlocking puzzle piece...';
+            messageEl.classList.remove('incorrect');
+            messageEl.classList.add('correct');
+            questions[currentQuestionIndex].solved = true;
+            setTimeout(() => {
+                renderGrid();
+                resetQuestionArea();
+                checkWin();
+            }, 1500);
+        } else {
+            messageEl.textContent = 'Incorrect, try again.';
+            messageEl.classList.remove('correct');
+            messageEl.classList.add('incorrect');
+        }
+    }
+    
+    function resetQuestionArea() {
+        questionTitleEl.classList.add('hidden');
+        questionContentEl.innerHTML = '';
+        answerInputEl.classList.add('hidden');
+        submitButtonEl.classList.add('hidden');
+        optionsAreaEl.classList.add('hidden');
+        messageEl.textContent = '';
+        selectedOption = null;
+        currentQuestionIndex = null;
+        helperButtonsEl.classList.add('hidden');
+        hintTextEl.classList.add('hidden');
+    }
+
+    function checkWin() {
+        const solvedCount = questions.filter(q => q.solved).length;
+        if (solvedCount === questions.length) {
+            questionContentEl.innerHTML = '<h2 class="text-3xl font-bold text-green-600 mb-4">YOU ESCAPED THE PUZZLE!</h2><p class="text-xl">Congratulations, you have successfully solved all the problems!</p>';
+            answerInputEl.classList.add('hidden');
+            submitButtonEl.classList.add('hidden');
+            messageEl.textContent = '';
+            questionTitleEl.classList.add('hidden');
+        }
+    }
+
+    async function getHint() {
+        hintButtonEl.disabled = true;
+        hintButtonEl.innerHTML = '<div class="loading-spinner"></div>';
+        hintTextEl.classList.add('hidden');
+        
+        const currentQuestion = questions[currentQuestionIndex];
+        const userQuery = currentQuestion.prompt;
+        const systemPrompt = "Act as a helpful math tutor. Provide a concise, step-by-step explanation for how to solve the following math problem. Do not provide the final answer, only the steps to solve it.";
+
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        
+        const payload = {
+            contents: [{ parts: [{ text: userQuery }] }],
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+        };
+
+        let response;
+        try {
+            response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            const hint = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            
+            if (hint) {
+                hintTextEl.textContent = hint;
+                hintTextEl.classList.remove('hidden');
+            } else {
+                hintTextEl.textContent = 'Sorry, I could not generate a hint at this time. Please try again.';
+                hintTextEl.classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Error fetching hint:', error);
+            hintTextEl.textContent = 'An error occurred while getting the hint. Please try again later.';
+            hintTextEl.classList.remove('hidden');
+        } finally {
+            hintButtonEl.disabled = false;
+            hintButtonEl.innerHTML = 'Get a Hint ✨';
+        }
+    }
+
+    async function readAloud() {
+        ttsButtonEl.disabled = true;
+        ttsButtonEl.innerHTML = '<div class="loading-spinner"></div>';
+        
+        const currentQuestion = questions[currentQuestionIndex];
+        const textToSpeak = currentQuestion.prompt;
+
+        const payload = {
+            contents: [{ parts: [{ text: textToSpeak }] }],
+            generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                    voiceConfig: {
+                        prebuiltVoiceConfig: { voiceName: "Puck" }
+                    }
+                }
+            },
+            model: "gemini-2.5-flash-preview-tts"
+        };
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        
+        try {
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            const part = result?.candidates?.[0]?.content?.parts?.[0];
+            const audioData = part?.inlineData?.data;
+            const mimeType = part?.inlineData?.mimeType;
+
+            if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)[1], 10);
+                const pcmData = base64ToArrayBuffer(audioData);
+                const wavBlob = pcmToWav(pcmData, sampleRate);
+                const audioUrl = URL.createObjectURL(wavBlob);
+                const audio = new Audio(audioUrl);
+                audio.play();
+                audio.onended = () => {
+                    URL.revokeObjectURL(audioUrl);
+                };
+            } else {
+                console.error("Audio data not found in the response.");
+            }
+
+        } catch (error) {
+            console.error('Error with TTS:', error);
+        } finally {
+            ttsButtonEl.disabled = false;
+            ttsButtonEl.innerHTML = 'Read Aloud 🔊';
+        }
+    }
+
+    // Event listeners for new buttons
+    hintButtonEl.addEventListener('click', getHint);
+    ttsButtonEl.addEventListener('click', readAloud);
+
+    // Initial render
+    renderGrid();
+</script>
+</body>
+</html>
